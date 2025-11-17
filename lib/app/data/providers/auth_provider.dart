@@ -33,9 +33,13 @@ class AuthProvider extends GetxService {
         .from('profiles')
         .select('role')
         .eq('id', userId)
-        .single();
+        .maybeSingle();
 
-    return response['role'] ?? 'user';
+    if (response == null) {
+      print("⚠️ No profile yet, using default role");
+      return "user";
+    }
+    return response["role"];
   }
 
   // Register
