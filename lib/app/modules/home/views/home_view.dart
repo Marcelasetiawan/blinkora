@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
@@ -20,6 +21,7 @@ class HomeView extends GetView<HomeController> {
           Obx(() => _buildOfflineBanner()),
           _buildSearchBar(context),
           _buildCategoryFilter(context),
+          _buildLocationBanner(context),
           Expanded(child: _buildProductList(context)),
         ],
       ),
@@ -47,14 +49,26 @@ class HomeView extends GetView<HomeController> {
               : const Icon(Icons.wifi_off, color: Colors.orange),
         ),
         IconButton(
-          icon: const Icon(Icons.logout, color: Colors.white),
+          icon: const Icon(
+            Icons.logout,
+            color: Color.fromARGB(255, 201, 19, 170),
+          ),
           tooltip: 'Logout',
-          onPressed: () async {
-            final auth = Get.find<AuthProvider>();
-            await auth.logout();
-            Get.offAll(() => const LoginView());
+          onPressed: () {
+            Get.defaultDialog(
+              title: "Konfirmasi Logout",
+              middleText: "Apakah Anda yakin ingin keluar?",
+              textConfirm: "Ya",
+              textCancel: "Tidak",
+              confirmTextColor: Colors.white,
+              onConfirm: () async {
+                final auth = Get.find<AuthProvider>();
+                await auth.logout();
+                Get.offAll(() => const LoginView());
+              },
+              onCancel: () {}, // optional
+            );
           },
-          color: Colors.red, 
         ),
       ],
     );
@@ -116,6 +130,54 @@ class HomeView extends GetView<HomeController> {
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           filled: true,
           fillColor: Theme.of(context).colorScheme.surfaceVariant,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLocationBanner(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Card(
+        elevation: 2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        child: InkWell(
+          onTap: () {
+            controller.goToLocation();
+          },
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Icon(Icons.map, color: Colors.pink, size: 24),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '📍 Ayo Temukan Lokasi Kami!',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Dapatkan panduan rute dari lokasi Anda saat ini',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right, color: Colors.grey),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -264,8 +326,41 @@ class HomeView extends GetView<HomeController> {
   // -------------------------------------------------------------
   // PRODUCT CARD
   // -------------------------------------------------------------
+
   Widget _buildProductCard(BuildContext context, Product product) {
     final color = _parseColor(product.color);
+    final String path = product.imagePath;
+
+    final bool isAsset = path.startsWith('assets/');
+    final bool isLocalFile = !isAsset && File(path).existsSync();
+
+    Widget imageWidget;
+
+    if (isAsset) {
+      // IMAGE FROM ASSET
+      imageWidget = Image.asset(
+        path,
+        height: 120,
+        width: double.infinity,
+        fit: BoxFit.cover,
+      );
+    } else if (isLocalFile) {
+      // IMAGE FROM FILE STORAGE
+      imageWidget = Image.file(
+        File(path),
+        height: 120,
+        width: double.infinity,
+        fit: BoxFit.cover,
+      );
+    } else {
+      // FALLBACK IF NOT FOUND
+      imageWidget = Container(
+        height: 120,
+        width: double.infinity,
+        color: color.withValues(alpha: 0.3),
+        child: Center(child: Icon(Icons.shopping_bag, color: color, size: 50)),
+      );
+    }
 
     return Card(
       elevation: 2,
@@ -281,18 +376,11 @@ class HomeView extends GetView<HomeController> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Image
-            Container(
-              height: 120,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.3),
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(12),
-                ),
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(12),
               ),
-              child: Center(
-                child: Icon(Icons.shopping_bag, color: color, size: 50),
-              ),
+              child: imageWidget,
             ),
 
             // INFO

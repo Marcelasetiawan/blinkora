@@ -2,6 +2,9 @@ import 'package:get/get.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import '../../../data/models/product_model.dart';
 import '../../../data/services/product_data_service.dart';
+import '../../../routes/app_pages.dart';
+import '../../location/views/location_view.dart';
+import '../../location/bindings/location_binding.dart';
 
 class HomeController extends GetxController {
   final ProductDataService _productDataService = Get.find();
@@ -23,6 +26,17 @@ class HomeController extends GetxController {
     _initConnectivity();
     fetchProducts();
     super.onInit();
+  }
+
+  void goToLocation() {
+    try {
+      // Make sure this matches exactly with your Routes.LOCATION
+      Get.toNamed(Routes.LOCATION);
+    } catch (e) {
+      print('Navigation error: $e');
+      // Fallback to direct navigation
+      Get.to(() => LocationView(), binding: LocationBinding());
+    }
   }
 
   // Initialize connectivity listener
@@ -53,7 +67,7 @@ class HomeController extends GetxController {
         // Online mode - fetch from API
         final fetchedProducts = await _productDataService.getProducts();
         final fetchedCategories = await _productDataService.getCategories();
-        
+
         products.value = fetchedProducts;
         categories.value = fetchedCategories;
         filteredProducts.value = fetchedProducts;
@@ -61,10 +75,9 @@ class HomeController extends GetxController {
         // Offline mode - use cached data
         _useCachedData();
       }
-      
     } catch (e) {
       errorMessage.value = 'Gagal memuat produk: $e';
-      
+
       // Fallback to cached data if available
       if (_productDataService.hasCachedData()) {
         _useCachedData();
@@ -79,7 +92,7 @@ class HomeController extends GetxController {
   void _useCachedData() {
     final cachedProducts = _productDataService.getCachedProducts();
     final cachedCategories = _productDataService.getCachedCategories();
-    
+
     products.value = cachedProducts;
     categories.value = cachedCategories;
     filteredProducts.value = cachedProducts;
@@ -109,16 +122,27 @@ class HomeController extends GetxController {
 
     // Filter by category
     if (selectedCategory.isNotEmpty) {
-      result = result.where((p) => p.category == selectedCategory.value).toList();
+      result = result
+          .where((p) => p.category == selectedCategory.value)
+          .toList();
     }
 
     // Filter by search query
     if (searchQuery.isNotEmpty) {
-      result = result.where((p) =>
-        p.name.toLowerCase().contains(searchQuery.value.toLowerCase()) ||
-        p.category.toLowerCase().contains(searchQuery.value.toLowerCase()) ||
-        p.description.toLowerCase().contains(searchQuery.value.toLowerCase())
-      ).toList();
+      result = result
+          .where(
+            (p) =>
+                p.name.toLowerCase().contains(
+                  searchQuery.value.toLowerCase(),
+                ) ||
+                p.category.toLowerCase().contains(
+                  searchQuery.value.toLowerCase(),
+                ) ||
+                p.description.toLowerCase().contains(
+                  searchQuery.value.toLowerCase(),
+                ),
+          )
+          .toList();
     }
 
     filteredProducts.value = result;

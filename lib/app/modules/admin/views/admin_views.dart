@@ -23,14 +23,26 @@ class AdminProductView extends GetView<AdminProductController> {
             },
           ),
           IconButton(
-            icon: const Icon(Icons.logout, color: Colors.white),
+            icon: const Icon(
+              Icons.logout,
+              color: Color.fromARGB(255, 201, 19, 170),
+            ),
             tooltip: 'Logout',
-            onPressed: () async {
-              final auth = Get.find<AuthProvider>();
-              await auth.logout();
-              Get.offAll(() => const LoginView());
+            onPressed: () {
+              Get.defaultDialog(
+                title: "Konfirmasi Logout",
+                middleText: "Apakah Anda yakin ingin keluar?",
+                textConfirm: "Ya",
+                textCancel: "Tidak",
+                confirmTextColor: Colors.white,
+                onConfirm: () async {
+                  final auth = Get.find<AuthProvider>();
+                  await auth.logout();
+                  Get.offAll(() => const LoginView());
+                },
+                onCancel: () {}, // optional
+              );
             },
-            color: Colors.red,
           ),
         ],
       ),
@@ -110,6 +122,7 @@ class AdminProductView extends GetView<AdminProductController> {
   }
 
   Widget _buildProductItem(Product product) {
+    
     return Card(
       margin: EdgeInsets.zero,
       child: ListTile(

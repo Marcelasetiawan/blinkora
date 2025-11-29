@@ -130,6 +130,7 @@ class _LoginViewState extends State<LoginView> {
                             child: TextFormField(
                               controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
+                              style: const TextStyle(color: Colors.black),
                               decoration: InputDecoration(
                                 labelText: AppStrings.email,
                                 hintText: 'nama@email.com',
@@ -170,6 +171,7 @@ class _LoginViewState extends State<LoginView> {
                               () => TextFormField(
                                 controller: _passwordController,
                                 obscureText: _obscurePassword.value,
+                                style: const TextStyle(color: Colors.black),
                                 decoration: InputDecoration(
                                   labelText: AppStrings.password,
                                   hintText: '••••••••',

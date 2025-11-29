@@ -1,4 +1,7 @@
 class AppStrings {
+  // App
+  static const String appName = 'Blinkora';
+
   // Auth
   static const String login = 'Login';
   static const String register = 'Register';
@@ -20,8 +23,6 @@ class AppStrings {
       'Password must be at least 6 characters';
   static const String pleaseConfirmPassword = 'Please confirm password';
   static const String passwordsDoNotMatch = 'Passwords do not match';
-  static const String pleaseEnterNoteTitle = 'Please enter note title';
-  static const String pleaseEnterNoteContent = 'Please enter note content';
 
   // Messages
   static const String loginSuccess = 'Login successful';
@@ -30,15 +31,8 @@ class AppStrings {
       'Registration successful! Please check your email to verify.';
   static const String registerFailed = 'Registration failed';
   static const String logoutConfirm = 'Are you sure you want to logout?';
-  static const String deleteConfirm = 'Are you sure you want to delete';
-
-  //labels
   static const String loggedIn = 'Logged in';
-  static const String confirmDelete = 'Confirm Delete';
   static const String cancel = 'Cancel';
-  static const String delete = 'Delete';
-  static const String edit = 'Edit';
-  static const String update = 'Update';
   static const String home = 'Home';
   static const String welcome = 'Welcome';
   static const String welcomeBack = 'Welcome Back';

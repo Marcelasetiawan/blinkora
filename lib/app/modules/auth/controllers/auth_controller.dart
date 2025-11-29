@@ -8,33 +8,51 @@ class AuthController extends GetxController {
   final AuthProvider _authProvider = Get.find();
 
   final isLoading = false.obs;
-  final userRole = 'user'.obs;
+  final userRole = Rx<String?>(null); // ← UBAH MENJADI NULLABLE
   final isRoleLoaded = false.obs;
 
   @override
   void onInit() {
     super.onInit();
-    _restoreUserRole();
+    _checkAuthState();
   }
 
-  Future<void> _restoreUserRole() async {
+  Future<void> _checkAuthState() async {
+    isRoleLoaded.value = false;
+    userRole.value = null; // ← RESET KE NULL AWAL
+    
+    // Tunggu sebentar untuk memastikan auth state ter-load
+    await Future.delayed(const Duration(milliseconds: 300));
+    
     final user = _authProvider.currentUser;
-    if (user != null) {
-      try {
-        final role = await _authProvider.getUserRole(user.id);
+    
+    if (user == null) {
+      debugPrint('🔐 No user session found');
+      isRoleLoaded.value = true;
+      return;
+    }
+
+    try {
+      debugPrint('🔐 Restoring role for user: ${user.id}');
+      final role = await _authProvider.getUserRole(user.id);
+      
+      if (role == null) {
+        debugPrint('⚠️ No role found - user might need to complete profile');
+        userRole.value = null;
+      } else {
         userRole.value = role;
-        isRoleLoaded.value = true; // ← SET FLAG SETELAH LOAD
         debugPrint('✅ User role restored: $role');
-      } catch (e) {
-        debugPrint('❌ Error restoring role: $e');
-        isRoleLoaded.value = true; // Tetap set true meskipun error
       }
-    } else {
+      
+      isRoleLoaded.value = true;
+    } catch (e) {
+      debugPrint('❌ Error restoring role: $e');
+      userRole.value = null; // ← SET NULL JIKA ERROR
       isRoleLoaded.value = true;
     }
   }
 
-  //Login
+  // Login
   Future<void> login(String email, String password) async {
     isLoading.value = true;
     try {
@@ -49,8 +67,13 @@ class AuthController extends GetxController {
 
       // 3. Ambil role dari Supabase
       final role = await _authProvider.getUserRole(userId);
+      
+      // 4. Validasi role
+      if (role == null) {
+        throw Exception("User profile not found. Please contact administrator.");
+      }
 
-      // 4. Simpan role
+      // 5. Simpan role
       userRole.value = role;
 
       Get.snackbar(
@@ -60,13 +83,16 @@ class AuthController extends GetxController {
         colorText: Colors.white,
       );
 
-      // 5. Redirect berdasarkan role
+      // 6. Redirect berdasarkan role
       if (role == 'admin') {
         Get.offAllNamed(Routes.ADMIN_DASHBOARD);
       } else {
         Get.offAllNamed(Routes.HOME);
       }
     } catch (e) {
+      // RESET STATE JIKA LOGIN GAGAL
+      userRole.value = null;
+      
       Get.snackbar(
         'Error!',
         '${AppStrings.loginFailed}: ${e.toString()}',
@@ -78,20 +104,23 @@ class AuthController extends GetxController {
     }
   }
 
-  //Register
+  // Register
   Future<void> register(String email, String password) async {
     isLoading.value = true;
     try {
       await _authProvider.register(email.trim(), password);
+      
       Get.snackbar(
-        'Succes!',
+        'Success!',
         AppStrings.registerSuccess,
         backgroundColor: Colors.green,
         colorText: Colors.white,
       );
 
       Get.closeAllSnackbars();
-      Get.until((route) => route.settings.name == Routes.LOGIN);
+      
+      // Redirect ke login setelah registrasi
+      Get.offAllNamed(Routes.LOGIN);
     } catch (e) {
       Get.snackbar(
         'Error!',
@@ -104,7 +133,7 @@ class AuthController extends GetxController {
     }
   }
 
-  //Logout
+  // Logout
   Future<void> logout() async {
     final confirm = await Get.dialog<bool>(
       AlertDialog(
@@ -124,10 +153,41 @@ class AuthController extends GetxController {
     );
 
     if (confirm == true) {
-      await _authProvider.logout();
-      Get.offAllNamed(Routes.LOGIN);
+      isLoading.value = true;
+      try {
+        await _authProvider.logout();
+        
+        // ← RESET STATE KE NULL SETELAH LOGOUT
+        userRole.value = null;
+        isRoleLoaded.value = true;
+        
+        Get.offAllNamed(Routes.LOGIN);
+        
+        // Tampilkan snackbar logout success
+        Get.snackbar(
+          'Success!',
+          'Logged out successfully',
+          backgroundColor: Colors.green,
+          colorText: Colors.white,
+        );
+      } catch (e) {
+        Get.snackbar(
+          'Error!',
+          'Logout failed: ${e.toString()}',
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
+      } finally {
+        isLoading.value = false;
+      }
     }
   }
+
+  // Helper methods untuk cek role
+  bool get isAdmin => userRole.value == 'admin';
+  bool get isUser => userRole.value == 'user';
+  bool get hasRole => userRole.value != null;
+  bool get isAuthenticated => _authProvider.currentUser != null && userRole.value != null;
 
   void goToRegister() {
     Get.toNamed(Routes.REGISTER);
@@ -165,5 +225,10 @@ class AuthController extends GetxController {
       return AppStrings.passwordsDoNotMatch;
     }
     return null;
+  }
+
+  // Method untuk refresh auth state (jika diperlukan)
+  Future<void> refreshAuthState() async {
+    await _checkAuthState();
   }
 }

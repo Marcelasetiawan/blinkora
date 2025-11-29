@@ -15,6 +15,10 @@ class ThemeService with ChangeNotifier {
     _loadTheme();
   }
 
+    Future<void> init() async {
+    await _loadTheme();
+  }
+
   Future<void> _loadTheme() async {
     _prefs = await SharedPreferences.getInstance();
     _isDarkMode = _prefs.getBool(_themeKey) ?? false;
