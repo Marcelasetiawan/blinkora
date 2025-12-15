@@ -1,7 +1,7 @@
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
-import '../app/data/providers/auth_provider.dart';
-import '../app/routes/app_pages.dart';
+import '../../app/data/providers/auth_provider.dart';
+import '../../app/routes/app_pages.dart';
 
 class AuthMiddleware extends GetMiddleware {
   final AuthProvider _authProvider = Get.find();

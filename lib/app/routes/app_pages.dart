@@ -7,6 +7,8 @@ import '../modules/home/bindings/home_binding.dart';
 import '../modules/home/views/home_view.dart';
 import '../modules/admin/bindings/admin_binding.dart';
 import '../modules/admin/views/admin_views.dart';
+import '../modules/location/bindings/location_binding.dart';
+import '../modules/location/views/location_view.dart';
 import '../../middleware/auth_middleware.dart';
 //import '../../middleware/admin_middleware.dart';
 import '../../middleware/role_check_middleware.dart';
@@ -27,11 +29,18 @@ class AppPages {
     ),
 
     GetPage(
-      name: Routes.ADMIN_DASHBOARD,
+      name: _Paths.ADMIN_DASHBOARD,
       page: () => const AdminProductView(),
       binding: AdminBinding(),
       middlewares: [AuthMiddleware(), RoleCheckMiddleware()],
     ),
+
+    GetPage(
+      name: _Paths.LOCATION,
+      page: () => const LocationView(),
+      binding: LocationBinding(),
+    ),
+
 
     GetPage(
       name: _Paths.LOGIN,

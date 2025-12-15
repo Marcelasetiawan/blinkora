@@ -7,6 +7,7 @@ abstract class Routes {
   static const REGISTER = _Paths.REGISTER;
   static const HOME = _Paths.HOME;
   static const ADMIN_DASHBOARD = _Paths.ADMIN_DASHBOARD;
+  static const LOCATION = _Paths.LOCATION;
 }
 
 abstract class _Paths {
@@ -15,4 +16,5 @@ abstract class _Paths {
   static const REGISTER = '/register';
   static const HOME = '/home';
   static const ADMIN_DASHBOARD = '/admin-dashboard';
+  static const LOCATION = '/location';
 }

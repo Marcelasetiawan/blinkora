@@ -1,4 +1,7 @@
 class AppStrings {
+  // App
+  static const String appName = 'Modul 6: Push Notification';
+
   // Auth
   static const String login = 'Login';
   static const String register = 'Register';
@@ -20,8 +23,6 @@ class AppStrings {
       'Password must be at least 6 characters';
   static const String pleaseConfirmPassword = 'Please confirm password';
   static const String passwordsDoNotMatch = 'Passwords do not match';
-  static const String pleaseEnterNoteTitle = 'Please enter note title';
-  static const String pleaseEnterNoteContent = 'Please enter note content';
 
   // Messages
   static const String loginSuccess = 'Login successful';
@@ -31,15 +32,29 @@ class AppStrings {
   static const String registerFailed = 'Registration failed';
   static const String logoutConfirm = 'Are you sure you want to logout?';
   static const String deleteConfirm = 'Are you sure you want to delete';
-
-  //labels
+  
+  // Labels
+  static const String tapToAddTodo = 'Tap + to add your first task';
   static const String loggedIn = 'Logged in';
   static const String confirmDelete = 'Confirm Delete';
   static const String cancel = 'Cancel';
   static const String delete = 'Delete';
   static const String edit = 'Edit';
   static const String update = 'Update';
+  static const String todos = 'To-Do List';
+  static const String manageTodos = 'Manage your tasks locally using Hive';
+  static const String noTodosYet = 'No tasks yet';
+  static const String addTodo = 'Add Task';
+  static const String editTodo = 'Edit Task';
+  static const String todoTitle = 'Task Title';
+  static const String todoDescription = 'Task Description (Optional)';
+  static const String pleaseEnterTodoTitle = 'Please enter task title';
+  static const String todoAddedSuccess = 'Task added successfully';
+  static const String todoUpdatedSuccess = 'Task updated successfully';
+  static const String todoDeletedSuccess = 'Task deleted successfully';
+  static const String noData = 'No data available';
   static const String home = 'Home';
   static const String welcome = 'Welcome';
   static const String welcomeBack = 'Welcome Back';
+  static const String viewAll = 'View All';
 }

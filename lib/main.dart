@@ -12,9 +12,15 @@ import './app/data/services/product_data_service.dart';
 import './app/routes/app_pages.dart';
 import './app/modules/auth/controllers/auth_controller.dart';
 import './app/data/models/product_model.dart';
+import 'app/data/services/local_storage_service.dart';
+import 'app/data/services/notification_handler.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+ WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize Firebase
+  await Firebase.initializeApp();
 
   try {
     // Initialize Hive
@@ -27,12 +33,20 @@ Future<void> main() async {
     Get.put(AuthProvider());
     Get.put(AuthController());
     
+    await Get.putAsync(() => LocalStorageService().init());
+
+    // Initialize Notification Handler
+    final notificationHandler = NotificationHandler();
+    await notificationHandler.initPushNotification();
+    await notificationHandler.initLocalNotification();
+    Get.put(notificationHandler);
+
     // Initialize HiveService
     await Get.putAsync(() => HiveService().init());
     
     // Initialize ServicesDataService terakhir (karena bergantung pada yang lain)
     await Get.putAsync(() => ProductDataService().init());
-
+    
     runApp(const MyApp());
   } catch (e, stackTrace) {
     if (kDebugMode) {

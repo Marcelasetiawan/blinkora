@@ -1,4 +1,4 @@
-# mod2
+# Blinkora
 
 A new Flutter project.
 
