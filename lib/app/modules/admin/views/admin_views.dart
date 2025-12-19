@@ -10,81 +10,85 @@ class AdminProductView extends GetView<AdminProductController> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Manage Products'),
-        backgroundColor: Colors.pink[100],
-        elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () {
-              controller.fetchProducts();
-            },
-          ),
-          IconButton(
-            icon: const Icon(
-              Icons.logout,
-              color: Color.fromARGB(255, 201, 19, 170),
-            ),
-            tooltip: 'Logout',
-            onPressed: () {
-              Get.defaultDialog(
-                title: "Konfirmasi Logout",
-                middleText: "Apakah Anda yakin ingin keluar?",
-                textConfirm: "Ya",
-                textCancel: "Tidak",
-                confirmTextColor: Colors.white,
-                onConfirm: () async {
-                  final auth = Get.find<AuthProvider>();
-                  await auth.logout();
-                  Get.offAll(() => const LoginView());
-                },
-                onCancel: () {}, // optional
-              );
-            },
-          ),
-        ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            // Header with total
-            Obx(() => _buildHeader(context)),
-            const SizedBox(height: 12),
+    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
-            // Products List
-            Expanded(child: _buildProductList()),
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text(
+            'Admin Panel',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          backgroundColor: isDarkMode ? Colors.pink[700] : Colors.pink[100],
+          elevation: 0,
+          centerTitle: true,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              onPressed: () => controller.fetchProducts(),
+            ),
+            IconButton(
+              icon: const Icon(Icons.logout, color: Colors.redAccent),
+              onPressed: () => _showLogoutDialog(),
+            ),
+          ],
+          bottom: const TabBar(
+            indicatorColor: Colors.pink,
+            labelColor: Colors.pink,
+            unselectedLabelColor: Colors.grey,
+            tabs: [
+              Tab(icon: Icon(Icons.inventory_2), text: 'Produk'),
+              Tab(icon: Icon(Icons.shopping_cart), text: 'Pesanan'),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            _buildProductTab(context),
+            _buildOrdersTab(),
           ],
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _openProductForm(context, isEditing: false),
-        backgroundColor: Colors.pink[400],
-        child: const Icon(Icons.add, color: Colors.white),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: () => _openProductForm(context, isEditing: false),
+          backgroundColor: Colors.pink,
+          icon: const Icon(Icons.add, color: Colors.white),
+          label: const Text('Produk Baru', style: TextStyle(color: Colors.white)),
+        ),
       ),
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
-    final total = controller.products.length;
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            'Total Products: $total',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-        ),
-        // quick search icon placeholder (optional)
-        IconButton(
-          onPressed: () {
-            // future: open search / filter
-          },
-          icon: const Icon(Icons.search),
-        ),
-      ],
+  Widget _buildProductTab(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: Column(
+        children: [
+          _buildHeader(),
+          const SizedBox(height: 12),
+          Expanded(child: _buildProductList()),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.pink.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Obx(() => Text(
+                'Total Inventory: ${controller.products.length}',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              )),
+          const Icon(Icons.assessment_outlined, color: Colors.pink),
+        ],
+      ),
     );
   }
 
@@ -95,24 +99,12 @@ class AdminProductView extends GetView<AdminProductController> {
       }
 
       if (controller.products.isEmpty) {
-        return const Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.inventory_2, size: 64, color: Colors.grey),
-              SizedBox(height: 16),
-              Text(
-                'No products found',
-                style: TextStyle(fontSize: 16, color: Colors.grey),
-              ),
-            ],
-          ),
-        );
+        return _buildEmptyState('Belum ada produk', Icons.inventory_2);
       }
 
       return ListView.separated(
         itemCount: controller.products.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 8),
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
           final product = controller.products[index];
           return _buildProductItem(product);
@@ -122,18 +114,19 @@ class AdminProductView extends GetView<AdminProductController> {
   }
 
   Widget _buildProductItem(Product product) {
-    
     return Card(
-      margin: EdgeInsets.zero,
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
       child: ListTile(
+        contentPadding: const EdgeInsets.all(12),
         leading: Container(
-          width: 50,
-          height: 50,
+          width: 60,
+          height: 60,
           decoration: BoxDecoration(
-            color: _parseColor(product.color).withValues(alpha: 0.3),
-            borderRadius: BorderRadius.circular(8),
+            color: _parseColor(product.color).withOpacity(0.2),
+            borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(Icons.shopping_bag, color: _parseColor(product.color)),
+          child: Icon(Icons.image_outlined, color: _parseColor(product.color)),
         ),
         title: Text(
           product.name,
@@ -142,35 +135,70 @@ class AdminProductView extends GetView<AdminProductController> {
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(product.category),
+            Text(product.category, style: const TextStyle(fontSize: 12)),
             const SizedBox(height: 4),
-            Text('Rp ${product.price}'),
+            Text(
+              'Rp ${product.price}',
+              style: const TextStyle(
+                color: Colors.pink,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ],
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton(
-              icon: const Icon(Icons.edit, color: Colors.blue),
-              onPressed: () {
-                controller.editProduct(product);
-                _openProductForm(Get.context!, isEditing: true);
-              },
-            ),
-            IconButton(
-              icon: const Icon(Icons.delete, color: Colors.red),
-              onPressed: () =>
-                  controller.deleteProduct(product.id, product.name),
-            ),
+            _actionButton(Icons.edit, Colors.blue, () {
+              controller.editProduct(product);
+              _openProductForm(Get.context!, isEditing: true);
+            }),
+            const SizedBox(width: 8),
+            _actionButton(Icons.delete, Colors.red, () {
+              controller.deleteProduct(product.id, product.name);
+            }),
           ],
         ),
       ),
     );
   }
 
-  // Opens bottom sheet for add OR edit
+  Widget _buildOrdersTab() {
+    return Obx(() {
+      // Logic ini berasumsi ada list orders di controller
+      // Jika belum ada, tampilkan placeholder
+      return _buildEmptyState('Fitur Kelola Pesanan Segera Hadir', Icons.history_edu);
+    });
+  }
+
+  Widget _buildEmptyState(String message, IconData icon) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 64, color: Colors.grey[300]),
+          const SizedBox(height: 16),
+          Text(message, style: const TextStyle(color: Colors.grey)),
+        ],
+      ),
+    );
+  }
+
+  Widget _actionButton(IconData icon, Color color, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(icon, color: color, size: 20),
+      ),
+    );
+  }
+
   void _openProductForm(BuildContext context, {required bool isEditing}) {
-    // If adding new product -> clear controllers & selectedProduct
     if (!isEditing) {
       controller.selectedProduct.value = null;
       controller.nameController.clear();
@@ -184,103 +212,80 @@ class AdminProductView extends GetView<AdminProductController> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
-      ),
-      builder: (_) {
-        return Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-          ),
-          child: SingleChildScrollView(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _buildSheetHeader(isEditing),
-                  const SizedBox(height: 12),
-                  _buildFormFields(),
-                  const SizedBox(height: 16),
-                  _buildSheetButtons(isEditing),
-                ],
-              ),
+      backgroundColor: Colors.transparent,
+      builder: (_) => Container(
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
+        ),
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+        ),
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey[300],
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                _buildSheetHeader(isEditing),
+                const SizedBox(height: 20),
+                _buildFormFields(),
+                const SizedBox(height: 24),
+                _buildSheetButtons(isEditing),
+              ],
             ),
           ),
-        );
-      },
-    );
-  }
-
-  Widget _buildSheetHeader(bool isEditing) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            isEditing ? 'Edit Product' : 'Add New Product',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
         ),
-        IconButton(onPressed: () => Get.back(), icon: const Icon(Icons.close)),
-      ],
+      ),
     );
   }
 
   Widget _buildFormFields() {
     return Column(
       children: [
-        TextFormField(
-          controller: controller.nameController,
-          decoration: const InputDecoration(
-            labelText: 'Product Name',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextFormField(
-          controller: controller.categoryController,
-          decoration: const InputDecoration(
-            labelText: 'Category',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextFormField(
-          controller: controller.priceController,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'Price',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextFormField(
-          controller: controller.colorController,
-          decoration: const InputDecoration(
-            labelText: 'Color (Hex)',
-            hintText: '#FF6B8B',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextFormField(
-          controller: controller.descriptionController,
-          maxLines: 2,
-          decoration: const InputDecoration(
-            labelText: 'Description',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextFormField(
-          controller: controller.imagePathController,
-          decoration: const InputDecoration(
-            labelText: 'Image Path',
-            hintText: 'assets/products/image.jpg',
-            border: OutlineInputBorder(),
-          ),
-        ),
+        _customTextField(controller.nameController, 'Nama Produk', Icons.shopping_bag),
+        _customTextField(controller.categoryController, 'Kategori', Icons.category),
+        _customTextField(controller.priceController, 'Harga', Icons.payments, isNumber: true),
+        _customTextField(controller.colorController, 'Warna (Hex)', Icons.palette, hint: '#FF6B8B'),
+        _customTextField(controller.descriptionController, 'Deskripsi', Icons.description, maxLines: 3),
+        _customTextField(controller.imagePathController, 'Path Gambar', Icons.image, hint: 'assets/products/item.jpg'),
       ],
+    );
+  }
+
+  Widget _customTextField(TextEditingController ctrl, String label, IconData icon,
+      {bool isNumber = false, int maxLines = 1, String? hint}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: TextFormField(
+        controller: ctrl,
+        keyboardType: isNumber ? TextInputType.number : TextInputType.text,
+        maxLines: maxLines,
+        decoration: InputDecoration(
+          labelText: label,
+          hintText: hint,
+          prefixIcon: Icon(icon, color: Colors.pink, size: 20),
+          filled: true,
+          fillColor: Colors.grey.withOpacity(0.05),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey.withOpacity(0.1)),
+          ),
+        ),
+      ),
     );
   }
 
@@ -291,68 +296,55 @@ class AdminProductView extends GetView<AdminProductController> {
         children: [
           Expanded(
             child: ElevatedButton(
-              onPressed: loading
-                  ? null
-                  : () {
-                      if (isEditing) {
-                        final prod = controller.selectedProduct.value;
-                        if (prod == null) {
-                          Get.snackbar(
-                            'Error',
-                            'No product selected to update',
-                            backgroundColor: Colors.red,
-                            colorText: Colors.white,
-                          );
-                          return;
-                        }
-                        controller.updateProduct(prod);
-                      } else {
-                        controller.createProduct();
-                      }
-                    },
+              onPressed: loading ? null : () {
+                if (isEditing) {
+                  controller.updateProduct(controller.selectedProduct.value!);
+                } else {
+                  controller.createProduct();
+                }
+              },
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.pink[400],
-                padding: const EdgeInsets.symmetric(vertical: 14),
+                backgroundColor: Colors.pink,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               child: loading
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : Text(
-                      isEditing ? 'Update Product' : 'Add Product',
-                      style: const TextStyle(color: Colors.white),
-                    ),
+                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white))
+                  : Text(isEditing ? 'Simpan Perubahan' : 'Tambah Produk',
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
             ),
-          ),
-          const SizedBox(width: 8),
-          OutlinedButton(
-            onPressed: () {
-              // clear selection and close
-              controller.selectedProduct.value = null;
-              controller.nameController.clear();
-              controller.categoryController.clear();
-              controller.priceController.clear();
-              controller.colorController.clear();
-              controller.descriptionController.clear();
-              controller.imagePathController.clear();
-              Get.back();
-            },
-            child: const Text('Cancel'),
           ),
         ],
       );
     });
   }
 
+  Widget _buildSheetHeader(bool isEditing) {
+    return Text(
+      isEditing ? 'Edit Data Produk' : 'Tambah Produk Baru',
+      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+    );
+  }
+
+  void _showLogoutDialog() {
+    Get.defaultDialog(
+      title: "Logout",
+      middleText: "Anda akan keluar dari mode Admin?",
+      textConfirm: "Keluar",
+      textCancel: "Batal",
+      confirmTextColor: Colors.white,
+      buttonColor: Colors.pink,
+      onConfirm: () async {
+        final auth = Get.find<AuthProvider>();
+        await auth.logout();
+        Get.offAll(() => const LoginView());
+      },
+    );
+  }
+
   Color _parseColor(String hexColor) {
     try {
-      var hex = hexColor.trim();
-      if (hex.startsWith('#')) hex = hex.replaceFirst('#', '');
+      var hex = hexColor.trim().replaceFirst('#', '');
       if (hex.length == 6) hex = 'FF$hex';
       return Color(int.parse('0x$hex'));
     } catch (e) {

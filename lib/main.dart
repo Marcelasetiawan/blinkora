@@ -1,10 +1,17 @@
+import 'package:blinkora/app/data/models/address_model.dart';
+import 'package:blinkora/app/data/models/cart_item_model.dart';
+import 'package:blinkora/app/data/models/notification_log_model.dart';
+import 'package:blinkora/app/data/models/order_item_model.dart';
+import 'package:blinkora/app/data/models/profile_model.dart';
+import 'package:blinkora/app/data/providers/address_provider.dart';
+import 'package:blinkora/app/data/providers/order_provider.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:provider/provider.dart';
 import './app/data/providers/auth_provider.dart';
-import './app/data/providers/product_provider.dart'; 
+import './app/data/providers/product_provider.dart';
 import './app/data/services/supabase_service.dart';
 import './app/data/services/hive_service.dart';
 import './app/data/services/theme_service.dart';
@@ -17,7 +24,7 @@ import 'app/data/services/notification_handler.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 Future<void> main() async {
- WidgetsFlutterBinding.ensureInitialized();
+  WidgetsFlutterBinding.ensureInitialized();
 
   // Initialize Firebase
   await Firebase.initializeApp();
@@ -26,13 +33,22 @@ Future<void> main() async {
     // Initialize Hive
     await Hive.initFlutter();
     Hive.registerAdapter(ProductAdapter());
-    
+    Hive.registerAdapter(ProfileAdapter());
+    Hive.registerAdapter(OrderItemAdapter());
+    Hive.registerAdapter(CartItemAdapter());
+    Hive.registerAdapter(AddressAdapter());
+    Hive.registerAdapter(NotificationLogModelAdapter());
+
     await Get.putAsync(() => SupabaseService().init());
-    
-    Get.put(ProductProvider()); 
+    Get.put(AddressProvider());
+    await Get.putAsync<OrderProvider>(() async {
+      return await OrderProvider().init();
+    });
+
+    Get.put(ProductProvider());
     Get.put(AuthProvider());
     Get.put(AuthController());
-    
+
     await Get.putAsync(() => LocalStorageService().init());
 
     // Initialize Notification Handler
@@ -43,10 +59,10 @@ Future<void> main() async {
 
     // Initialize HiveService
     await Get.putAsync(() => HiveService().init());
-    
+
     // Initialize ServicesDataService terakhir (karena bergantung pada yang lain)
     await Get.putAsync(() => ProductDataService().init());
-    
+
     runApp(const MyApp());
   } catch (e, stackTrace) {
     if (kDebugMode) {
@@ -97,7 +113,9 @@ class MyApp extends StatelessWidget {
           ? Routes.ADMIN_DASHBOARD
           : Routes.HOME;
 
-      debugPrint('🚀 Initial route: $initialRoute (role: ${authController.userRole.value})');
+      debugPrint(
+        '🚀 Initial route: $initialRoute (role: ${authController.userRole.value})',
+      );
 
       return ChangeNotifierProvider(
         create: (_) => ThemeService(),

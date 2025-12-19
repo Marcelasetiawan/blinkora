@@ -1,3 +1,7 @@
+import 'package:blinkora/app/modules/checkout/bindings/checkout_binding.dart';
+import 'package:blinkora/app/modules/checkout/views/checkout_view.dart';
+import 'package:blinkora/app/modules/order_history/bindings/order_history_binding.dart';
+import 'package:blinkora/app/modules/order_history/views/order_history_view.dart';
 import 'package:get/get.dart';
 
 import '../modules/auth/bindings/auth_binding.dart';
@@ -7,8 +11,8 @@ import '../modules/home/bindings/home_binding.dart';
 import '../modules/home/views/home_view.dart';
 import '../modules/admin/bindings/admin_binding.dart';
 import '../modules/admin/views/admin_views.dart';
-import '../modules/location/bindings/location_binding.dart';
-import '../modules/location/views/location_view.dart';
+import '../modules/location/bindings/address_location_binding.dart';
+import '../modules/location/views/address_location_view.dart';
 import '../../middleware/auth_middleware.dart';
 //import '../../middleware/admin_middleware.dart';
 import '../../middleware/role_check_middleware.dart';
@@ -37,10 +41,22 @@ class AppPages {
 
     GetPage(
       name: _Paths.LOCATION,
-      page: () => const LocationView(),
-      binding: LocationBinding(),
+      page: () => AddressLocationView(),
+      binding: AddressLocationBinding(),
     ),
 
+    GetPage(
+      name: _Paths.HISTORY,
+      page: () => const OrderHistoryView(),
+      binding: OrderHistoryBinding(),
+      middlewares: [AuthMiddleware(), RoleCheckMiddleware()],
+    ),
+
+    GetPage(
+      name: _Paths.CHECKOUT,
+      page: () => CheckoutView(),
+      binding: CheckoutBinding(),
+    ),
 
     GetPage(
       name: _Paths.LOGIN,

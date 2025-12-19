@@ -1,4 +1,4 @@
-package com.mobile.modul6
+package com.mobile.blinkora
 
 import io.flutter.embedding.android.FlutterActivity
 

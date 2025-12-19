@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/auth_controller.dart';
 import '../../../core/app_strings.dart';
+import '../../../routes/app_pages.dart';
 
 class RegisterView extends StatefulWidget {
   const RegisterView({super.key});
@@ -309,7 +310,7 @@ class _RegisterViewState extends State<RegisterView> {
                                     : [
                                         BoxShadow(
                                           color: Colors.pink[300]!
-                                              .withOpacity(0.4),
+                                              .withValues(alpha: 0.4),
                                           blurRadius: 10,
                                           offset: const Offset(0, 4),
                                         ),
@@ -400,7 +401,7 @@ class _RegisterViewState extends State<RegisterView> {
                     TextButton(
                       onPressed: controller.isLoading.value
                           ? null
-                          : controller.goToLogin,
+                          : () => Get.toNamed(Routes.LOGIN),
                       child: Text(
                         AppStrings.login,
                         style: TextStyle(

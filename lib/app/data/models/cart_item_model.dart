@@ -4,7 +4,7 @@ import 'product_model.dart';
 
 part 'cart_item_model.g.dart'; // Untuk Hive generator
 
-@HiveType(typeId: 1)
+@HiveType(typeId: 4)
 class CartItem extends HiveObject {
   @HiveField(0)
   final Product product;

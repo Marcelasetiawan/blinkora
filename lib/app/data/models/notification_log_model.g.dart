@@ -8,7 +8,7 @@ part of 'notification_log_model.dart';
 
 class NotificationLogModelAdapter extends TypeAdapter<NotificationLogModel> {
   @override
-  final int typeId = 2;
+  final int typeId = 6;
 
   @override
   NotificationLogModel read(BinaryReader reader) {

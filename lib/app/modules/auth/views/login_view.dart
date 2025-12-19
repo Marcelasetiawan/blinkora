@@ -2,6 +2,8 @@ import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import '../controllers/auth_controller.dart';
 import '../../../core/app_strings.dart';
+import '../../../routes/app_pages.dart';
+
 
 class LoginView extends StatefulWidget {
   const LoginView({super.key});
@@ -238,8 +240,8 @@ class _LoginViewState extends State<LoginView> {
                                     ? []
                                     : [
                                         BoxShadow(
-                                          color: Colors.pink[300]!.withOpacity(
-                                            0.4,
+                                          color: Colors.pink[300]!.withValues(
+                                            alpha: 0.4,
                                           ),
                                           blurRadius: 10,
                                           offset: const Offset(0, 4),
@@ -331,7 +333,7 @@ class _LoginViewState extends State<LoginView> {
                     TextButton(
                       onPressed: controller.isLoading.value
                           ? null
-                          : controller.goToRegister,
+                          : () => Get.toNamed(Routes.REGISTER),
                       child: Text(
                         AppStrings.register,
                         style: TextStyle(

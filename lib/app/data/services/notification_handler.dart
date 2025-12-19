@@ -15,6 +15,12 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   // For simplicity, we might skip logging background messages here or setup Hive again.
 }
 
+class CartNotificationIds {
+  static const int firstReminder = 9001;
+  static const int secondReminder = 9002;
+}
+
+
 class NotificationHandler {
   final FirebaseMessaging _firebaseMessaging = FirebaseMessaging.instance;
   final FlutterLocalNotificationsPlugin _localNotification =
@@ -256,126 +262,33 @@ class NotificationHandler {
     }
   }
 
-  Future<void> scheduleCartReminder({
-  required int itemCount,
-  required Duration delay,
-}) async {
-  if (itemCount <= 0) return;
+  Future<void> _scheduleSingleCartReminder({
+    required int id,
+    required int itemCount,
+    required Duration delay,
+    required String title,
+    required String body,
+  }) async {
+    if (itemCount <= 0) return;
 
-  await _localNotification.zonedSchedule(
-    999, // ID tetap supaya bisa dicancel
-    '🛒 Keranjangmu masih menunggu',
-    'Kamu punya $itemCount barang di keranjang. Yuk checkout sekarang!',
-    tz.TZDateTime.now(tz.local).add(delay),
-    NotificationDetails(
-      android: AndroidNotificationDetails(
-        'cart_reminder_channel',
-        'Cart Reminder',
-        channelDescription: 'Reminder untuk checkout keranjang',
-        importance: Importance.high,
-        priority: Priority.high,
-        sound: const RawResourceAndroidNotificationSound('hehe'),
-        playSound: true,
-        enableVibration: true,
-        vibrationPattern: Int64List.fromList([0, 500, 200, 500]),
-      ),
-      iOS: DarwinNotificationDetails(
-        sound: 'hehe.mp3',
-        presentSound: true,
-      ),
-    ),
-    androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-    uiLocalNotificationDateInterpretation:
-        UILocalNotificationDateInterpretation.absoluteTime,
-    matchDateTimeComponents: null,
-  );
-
-  _logNotification(
-    'Reminder Checkout',
-    'Kamu punya $itemCount barang di keranjang',
-    'local',
-  );
-}
-  Future<void> cancelCartReminder() async {
-    await _localNotification.cancel(999);
-  }
-Future<void> showCartReminderNotification({
-  required int itemCount,
-  bool isFirstReminder = false,
-  bool isUrgent = false,
-  bool isCritical = false,
-}) async {
-  if (itemCount <= 0) return;
-  
-  String title;
-  String body;
-  
-  if (isCritical) {
-    title = '⏰ WAKTUNYA CHECKOUT!';
-    body = '$itemCount barang hampir habis! Segera selesaikan pembelian.';
-  } else if (isUrgent) {
-    title = '🛒 Jangan Lupa Keranjangmu';
-    body = '$itemCount barang masih menunggu lebih dari 1 jam.';
-  } else {
-    title = '🛒 Keranjang Menunggu';
-    body = 'Kamu punya $itemCount barang di keranjang. Yuk checkout sekarang!';
-  }
-  
-  // Gunakan custom sound untuk cart reminder
-  final androidPlatformChannelSpecifics = AndroidNotificationDetails(
-    'cart_reminder_channel', // Gunakan channel yang sama
-    'Cart Reminder',
-    channelDescription: 'Reminder untuk checkout keranjang',
-    importance: Importance.max,
-    priority: Priority.high,
-    sound: RawResourceAndroidNotificationSound('hehe'),
-    playSound: true,
-    enableVibration: true,
-    vibrationPattern: Int64List.fromList([0, 500, 200, 500]),
-  );
-
-  const iOSPlatformChannelSpecifics = DarwinNotificationDetails(
-    sound: 'hehe.mp3',
-    presentSound: true,
-  );
-
-  final platformChannelSpecifics = NotificationDetails(
-    android: androidPlatformChannelSpecifics,
-    iOS: iOSPlatformChannelSpecifics,
-  );
-
-  await _localNotification.show(
-    DateTime.now().millisecond,
-    title,
-    body,
-    platformChannelSpecifics,
-    payload: 'cart_reminder',
-  );
-  
-  _logNotification(title, body, 'local');
-}  
-Future<void> scheduleRecurringCartReminder({
-  required int itemCount,
-  required List<Duration> intervals,
-}) async {
-  for (var i = 0; i < intervals.length; i++) {
     await _localNotification.zonedSchedule(
-      1000 + i, // ID unik
-      '📦 Ingat Keranjang Anda',
-      '$itemCount barang masih menunggu checkout!',
-      tz.TZDateTime.now(tz.local).add(intervals[i]),
+      id,
+      title,
+      body,
+      tz.TZDateTime.now(tz.local).add(delay),
       NotificationDetails(
         android: AndroidNotificationDetails(
-          'cart_recurring_channel',
-          'Cart Follow-up',
-          channelDescription: 'Follow-up reminder untuk checkout',
+          'cart_reminder_channel',
+          'Cart Reminder',
+          channelDescription: 'Reminder checkout keranjang',
           importance: Importance.high,
           priority: Priority.high,
           sound: const RawResourceAndroidNotificationSound('hehe'),
           playSound: true,
           enableVibration: true,
+          vibrationPattern: Int64List.fromList([0, 500, 200, 500]),
         ),
-        iOS: DarwinNotificationDetails(
+        iOS: const DarwinNotificationDetails(
           sound: 'hehe.mp3',
           presentSound: true,
         ),
@@ -383,17 +296,40 @@ Future<void> scheduleRecurringCartReminder({
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
-      matchDateTimeComponents: null,
     );
   }
-}  
-  Future<void> cancelAllCartReminders() async {
-    // Cancel semua notifikasi cart
-    for (var i = 999; i <= 1010; i++) {
-      await _localNotification.cancel(i);
-    }
-    for (var i = 1000; i <= 1010; i++) {
-      await _localNotification.cancel(i);
-    }
+
+  Future<void> scheduleCartReminders({
+  required int itemCount,
+}) async {
+  if (itemCount <= 0) return;
+
+  // Pastikan tidak ada reminder lama
+  await cancelCartReminders();
+
+  // Reminder 1 — 45 menit
+  await _scheduleSingleCartReminder(
+    id: CartNotificationIds.firstReminder,
+    itemCount: itemCount,
+    delay: const Duration(minutes: 45),
+    title: '🛒 Keranjangmu masih menunggu',
+    body: 'Kamu punya $itemCount barang di keranjang. Yuk checkout!',
+  );
+
+  // Reminder 2 — 12 jam
+  await _scheduleSingleCartReminder(
+    id: CartNotificationIds.secondReminder,
+    itemCount: itemCount,
+    delay: const Duration(hours: 12),
+    title: '⏰ Jangan lupa checkout',
+    body: '$itemCount barang masih ada di keranjangmu.',
+  );
+}
+
+
+  Future<void> cancelCartReminders() async {
+    await _localNotification.cancel(CartNotificationIds.firstReminder);
+    await _localNotification.cancel(CartNotificationIds.secondReminder);
   }
+
 }
