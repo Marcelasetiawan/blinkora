@@ -2,14 +2,15 @@ import 'package:get/get.dart';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/supabase_service.dart';
+import '../services/notification_handler.dart'; // Import handler Anda
 
 class AuthProvider extends GetxService {
   final SupabaseService _supabaseService = Get.find();
 
-  // Get current user
-  User? get currentUser => _supabaseService.currentUser;
+  // Inisialisasi NotificationHandler
+  NotificationHandler get notificationHandler => NotificationHandler();
 
-  // Get auth state changes stream
+  User? get currentUser => _supabaseService.currentUser;
   Stream<AuthState> get authStateChanges => _supabaseService.authStateChanges;
 
   // Login
@@ -19,6 +20,12 @@ class AuthProvider extends GetxService {
         email: email,
         password: password,
       );
+
+      // UPDATE: Kirim token ke Supabase setelah login berhasil
+      if (response.user != null) {
+        await notificationHandler.updateTokenToSupabase();
+      }
+
       debugPrint('Login successful');
       return response;
     } catch (e) {
@@ -27,44 +34,50 @@ class AuthProvider extends GetxService {
     }
   }
 
-  Future<String?> getUserRole(String userId) async {
+  // Logout
+  Future<void> logout() async {
     try {
-      final response = await _supabaseService.client
-          .from('profiles')
-          .select('role')
-          .eq('id', userId)
-          .maybeSingle()
-          .timeout(const Duration(seconds: 10));
+      final userId = currentUser?.id;
 
-      if (response == null || response["role"] == null) {
-        debugPrint("⚠️ No profile or role found for user: $userId");
-        return null;
+      //  hapus token sebelum sign out selagi session masih valid
+      if (userId != null) {
+        await _supabaseService.client
+            .from('profiles')
+            .update({'fcm_token': null})
+            .eq('id', userId);
+        debugPrint('FCM Token cleared from database');
       }
 
-      final role = response["role"].toString();
-      debugPrint('✅ Role found: $role for user: $userId');
-      return role;
+      await _supabaseService.client.auth.signOut();
     } catch (e) {
-      debugPrint('❌ Error getting user role: $e');
-      return null;
+      debugPrint('Logout error: $e');
+      rethrow;
     }
   }
 
-  Future<AuthResponse> register(String email, String password) async {
+  // Register 
+  Future<AuthResponse> register(
+    String email,
+    String password, {
+    required String name,
+    String? phone,
+  }) async {
     try {
       final response = await _supabaseService.client.auth.signUp(
         email: email,
         password: password,
-        data: {
-          'role': 'user', // dikirim ke trigger Supabase
-        },
       );
 
       if (response.user != null) {
-        await _createOrUpdateUserProfile(response.user!);
+        await _supabaseService.client.from('profiles').upsert({
+          'id': response.user!.id,
+          'name': name,
+          'phone': phone ?? '',
+          'role': 'user',
+        });
       }
 
-      debugPrint('Registration successful');
+      debugPrint('Registration successful, waiting for login/verification');
       return response;
     } catch (e) {
       debugPrint('Registration error: $e');
@@ -72,55 +85,24 @@ class AuthProvider extends GetxService {
     }
   }
 
-  Future<void> _createOrUpdateUserProfile(User user) async {
-    try {
-      // Gunakan UPSERT: insert jika belum ada, update jika sudah ada
-      await _supabaseService.client
-          .from('profiles')
-          .upsert({
-            'id': user.id,
-            'email': user.email,
-            'role': 'user',
-            // created_at tidak perlu karena trigger sudah membuat
-          })
-          .timeout(const Duration(seconds: 10));
-
-      debugPrint('✅ User profile upserted (insert/update) with role: user');
-    } catch (e) {
-      debugPrint('❌ Error upserting user profile: $e');
-    }
+  // Helper methods tetap sama
+  Future<String> getUserRole(String userId) async {
+    final response = await _supabaseService.client
+        .from('profiles')
+        .select('role')
+        .eq('id', userId)
+        .single();
+    return response['role'] ?? 'user';
   }
 
-  // Logout
-  Future<void> logout() async {
-    try {
-      await _supabaseService.client.auth.signOut();
-      debugPrint('User logged out');
-    } catch (e) {
-      debugPrint('Logout error: $e');
-      rethrow;
-    }
+  Future<String> getUserName(String userId) async {
+    final response = await _supabaseService.client
+        .from('profiles')
+        .select('name')
+        .eq('id', userId)
+        .single();
+    return response['name'] ?? 'user';
   }
 
-  // Check if user is authenticated
   bool get isAuthenticated => currentUser != null;
-
-  // Method untuk check jika user memiliki session yang valid
-  Future<bool> hasValidSession() async {
-    try {
-      final session = _supabaseService.client.auth.currentSession;
-      if (session == null) return false;
-
-      // Validasi session dengan mencoba akses data user
-      final user = currentUser;
-      if (user == null) return false;
-
-      // Coba ambil role untuk memvalidasi session masih valid
-      final role = await getUserRole(user.id);
-      return role != null; // Session valid jika role berhasil diambil
-    } catch (e) {
-      debugPrint('Session validation error: $e');
-      return false;
-    }
-  }
 }

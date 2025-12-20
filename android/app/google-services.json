@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "518900349710",
-    "project_id": "modul6-109bd",
-    "storage_bucket": "modul6-109bd.firebasestorage.app"
+    "project_number": "221370135226",
+    "project_id": "blinkora-8bded",
+    "storage_bucket": "blinkora-8bded.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:518900349710:android:c6e2090bc3851fa875f55f",
+        "mobilesdk_app_id": "1:221370135226:android:ff4a9ef9f5605693a80883",
         "android_client_info": {
           "package_name": "com.mobile.blinkora"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyDxQwqby38OZj43qIR73p4CJ5RL4kKDTPo"
+          "current_key": "AIzaSyD7quvYsMikJV3HQgMUYR-zj5qEZ4uajgM"
         }
       ],
       "services": {
