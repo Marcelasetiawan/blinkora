@@ -13,7 +13,9 @@ class RegisterView extends StatefulWidget {
 
 class _RegisterViewState extends State<RegisterView> {
   final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
   final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   final _obscurePassword = true.obs;
@@ -21,7 +23,9 @@ class _RegisterViewState extends State<RegisterView> {
 
   @override
   void dispose() {
+    _nameController.dispose();
     _emailController.dispose();
+    _phoneController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -39,7 +43,7 @@ class _RegisterViewState extends State<RegisterView> {
           child: Column(
             children: [
               const SizedBox(height: 40),
-              
+
               // Header dengan ilustrasi
               Stack(
                 children: [
@@ -149,152 +153,66 @@ class _RegisterViewState extends State<RegisterView> {
                       key: _formKey,
                       child: Column(
                         children: [
-                          // Email Field
-                          Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.grey[200]!,
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: TextFormField(
-                              controller: _emailController,
-                              keyboardType: TextInputType.emailAddress,
-                              decoration: InputDecoration(
-                                labelText: AppStrings.email,
-                                hintText: 'nama@email.com',
-                                prefixIcon: Icon(
-                                  Icons.email_outlined,
-                                  color: Colors.pink[300],
-                                ),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide.none,
-                                ),
-                                filled: true,
-                                fillColor: Colors.white,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 16,
-                                ),
-                              ),
-                              validator: controller.validateEmail,
-                              enabled: !controller.isLoading.value,
-                            ),
+                          // --- FIELD NAMA LENGKAP ---
+                          _buildTextField(
+                            controller: _nameController,
+                            label: 'Nama Lengkap',
+                            hint: 'Masukkan nama lengkap',
+                            icon: Icons.person_outline,
+                            validator: (val) => val == null || val.isEmpty
+                                ? 'Nama tidak boleh kosong'
+                                : null,
                           ),
                           const SizedBox(height: 20),
 
+                          // --- FIELD EMAIL ---
+                          _buildTextField(
+                            controller: _emailController,
+                            label: AppStrings.email,
+                            hint: 'nama@email.com',
+                            icon: Icons.email_outlined,
+                            keyboardType: TextInputType.emailAddress,
+                            validator: controller.validateEmail,
+                          ),
+                          const SizedBox(height: 20),
+
+                          // --- FIELD NOMOR HP ---
+                          _buildTextField(
+                            controller: _phoneController,
+                            label: 'Nomor HP',
+                            hint: '0812xxxxxxx',
+                            icon: Icons.phone_android_outlined,
+                            keyboardType: TextInputType.phone,
+                            validator: (val) {
+                              if (val == null || val.isEmpty)
+                                return 'Nomor HP wajib diisi';
+                              if (val.length < 10)
+                                return 'Nomor HP minimal 10 digit';
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 20),
                           // Password Field
-                          Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.grey[200]!,
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: Obx(
-                              () => TextFormField(
-                                controller: _passwordController,
-                                obscureText: _obscurePassword.value,
-                                decoration: InputDecoration(
-                                  labelText: AppStrings.password,
-                                  hintText: '••••••••',
-                                  prefixIcon: Icon(
-                                    Icons.lock_outline,
-                                    color: Colors.pink[300],
-                                  ),
-                                  suffixIcon: IconButton(
-                                    icon: Icon(
-                                      _obscurePassword.value
-                                          ? Icons.visibility_outlined
-                                          : Icons.visibility_off_outlined,
-                                      color: Colors.pink[300],
-                                    ),
-                                    onPressed: () => _obscurePassword.value =
-                                        !_obscurePassword.value,
-                                  ),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: BorderSide.none,
-                                  ),
-                                  filled: true,
-                                  fillColor: Colors.white,
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 16,
-                                  ),
-                                ),
-                                validator: controller.validatePassword,
-                                enabled: !controller.isLoading.value,
-                              ),
-                            ),
+                          _buildPasswordField(
+                            controller: _passwordController,
+                            label: AppStrings.password,
+                            obscureObs: _obscurePassword,
+                            validator: controller.validatePassword,
                           ),
                           const SizedBox(height: 20),
 
                           // Confirm Password Field
-                          Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.grey[200]!,
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: Obx(
-                              () => TextFormField(
-                                controller: _confirmPasswordController,
-                                obscureText: _obscureConfirmPassword.value,
-                                decoration: InputDecoration(
-                                  labelText: AppStrings.confirmPassword,
-                                  hintText: '••••••••',
-                                  prefixIcon: Icon(
-                                    Icons.lock_outline,
-                                    color: Colors.pink[300],
-                                  ),
-                                  suffixIcon: IconButton(
-                                    icon: Icon(
-                                      _obscureConfirmPassword.value
-                                          ? Icons.visibility_outlined
-                                          : Icons.visibility_off_outlined,
-                                      color: Colors.pink[300],
-                                    ),
-                                    onPressed: () => _obscureConfirmPassword
-                                        .value = !_obscureConfirmPassword.value,
-                                  ),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: BorderSide.none,
-                                  ),
-                                  filled: true,
-                                  fillColor: Colors.white,
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 16,
-                                  ),
-                                ),
-                                validator: (value) =>
-                                    controller.validateConfirmPassword(
+                          _buildPasswordField(
+                            controller: _confirmPasswordController,
+                            label: AppStrings.confirmPassword,
+                            obscureObs: _obscureConfirmPassword,
+                            validator: (value) =>
+                                controller.validateConfirmPassword(
                                   value,
                                   _passwordController.text,
                                 ),
-                                enabled: !controller.isLoading.value,
-                              ),
-                            ),
                           ),
-                          const SizedBox(height: 8),
-
-                          // Password Requirements
+                          const SizedBox(height: 16),
                           _buildPasswordRequirements(),
                           const SizedBox(height: 24),
 
@@ -309,8 +227,9 @@ class _RegisterViewState extends State<RegisterView> {
                                     ? []
                                     : [
                                         BoxShadow(
-                                          color: Colors.pink[300]!
-                                              .withValues(alpha: 0.4),
+                                          color: Colors.pink[300]!.withValues(
+                                            alpha: 0.4,
+                                          ),
                                           blurRadius: 10,
                                           offset: const Offset(0, 4),
                                         ),
@@ -322,8 +241,10 @@ class _RegisterViewState extends State<RegisterView> {
                                     : () {
                                         if (_formKey.currentState!.validate()) {
                                           controller.register(
-                                            _emailController.text,
-                                            _passwordController.text,
+                                            email: _emailController.text,
+                                            password: _passwordController.text,
+                                            name: _nameController.text,
+                                            phone: _phoneController.text,
                                           );
                                         }
                                       },
@@ -343,8 +264,8 @@ class _RegisterViewState extends State<RegisterView> {
                                           strokeWidth: 2,
                                           valueColor:
                                               AlwaysStoppedAnimation<Color>(
-                                            Colors.white,
-                                          ),
+                                                Colors.white,
+                                              ),
                                         ),
                                       )
                                     : Row(
@@ -512,11 +433,7 @@ class _RegisterViewState extends State<RegisterView> {
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            size: 14,
-            color: Colors.pink[600],
-          ),
+          Icon(icon, size: 14, color: Colors.pink[600]),
           const SizedBox(width: 4),
           Text(
             text,
@@ -527,6 +444,101 @@ class _RegisterViewState extends State<RegisterView> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    required IconData icon,
+    TextInputType keyboardType = TextInputType.text,
+    String? Function(String?)? validator,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey[200]!,
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: TextFormField(
+        controller: controller,
+        keyboardType: keyboardType,
+        decoration: InputDecoration(
+          labelText: label,
+          hintText: hint,
+          prefixIcon: Icon(icon, color: Colors.pink[300]),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+          filled: true,
+          fillColor: Colors.white,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 16,
+          ),
+        ),
+        validator: validator,
+        enabled: !Get.find<AuthController>().isLoading.value,
+      ),
+    );
+  }
+
+  Widget _buildPasswordField({
+    required TextEditingController controller,
+    required String label,
+    required RxBool obscureObs,
+    required String? Function(String?)? validator,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey[200]!,
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Obx(
+        () => TextFormField(
+          controller: controller,
+          obscureText: obscureObs.value,
+          decoration: InputDecoration(
+            labelText: label,
+            hintText: '••••••••',
+            prefixIcon: Icon(Icons.lock_outline, color: Colors.pink[300]),
+            suffixIcon: IconButton(
+              icon: Icon(
+                obscureObs.value
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+                color: Colors.pink[300],
+              ),
+              onPressed: () => obscureObs.value = !obscureObs.value,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide.none,
+            ),
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
+          ),
+          validator: validator,
+          enabled: !Get.find<AuthController>().isLoading.value,
+        ),
       ),
     );
   }

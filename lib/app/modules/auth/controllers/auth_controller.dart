@@ -1,3 +1,4 @@
+import 'package:blinkora/app/data/services/supabase_service.dart';
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 
@@ -7,6 +8,8 @@ import '../../../routes/app_pages.dart';
 
 class AuthController extends GetxController {
   final AuthProvider _authProvider = Get.find();
+  final SupabaseService _supabase = Get.find();
+  
 
   final isLoading = false.obs;
 
@@ -62,8 +65,7 @@ class AuthController extends GetxController {
   Future<void> login(String email, String password) async {
     isLoading.value = true;
     try {
-      final response =
-          await _authProvider.login(email.trim(), password);
+      final response = await _authProvider.login(email.trim(), password);
 
       final userId = response.user?.id;
       if (userId == null) {
@@ -96,14 +98,25 @@ class AuthController extends GetxController {
   // =========================
   // REGISTER
   // =========================
-  Future<void> register(String email, String password) async {
+  Future<void> register({
+    required String email,
+    required String password,
+    required String name,
+    required String phone,
+  }) async {
     isLoading.value = true;
     try {
-      await _authProvider.register(email.trim(), password);
+      // Kita kirim name dan phone ke dalam user_metadata
+      // Trigger di Supabase akan mengambil data ini lewat: new.raw_user_meta_data->>'name'
+      await _supabase.client.auth.signUp(
+        email: email.trim(),
+        password: password,
+        data: {'name': name, 'phone': phone},
+      );
 
       Get.snackbar(
         'Success',
-        AppStrings.registerSuccess,
+        'Akun berhasil dibuat! Silakan cek email untuk verifikasi (jika aktif).',
         backgroundColor: Colors.green,
         colorText: Colors.white,
       );
@@ -112,7 +125,7 @@ class AuthController extends GetxController {
     } catch (e) {
       Get.snackbar(
         'Error',
-        '${AppStrings.registerFailed}: ${e.toString()}',
+        'Registrasi Gagal: ${e.toString()}',
         backgroundColor: Colors.red,
         colorText: Colors.white,
       );
@@ -174,8 +187,7 @@ class AuthController extends GetxController {
   // =========================
   // HELPERS
   // =========================
-  bool get isAuthenticated =>
-      _authProvider.currentUser != null;
+  bool get isAuthenticated => _authProvider.currentUser != null;
 
   bool get isAdmin => userRole.value == 'admin';
   bool get isUser => userRole.value == 'user';
