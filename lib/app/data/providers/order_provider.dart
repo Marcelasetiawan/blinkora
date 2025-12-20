@@ -23,7 +23,7 @@ class OrderProvider extends GetxController {
   var cartItemsMap = <int, int>{}.obs; // Map<ProductId, Quantity>
   var cartItemsList = <CartItem>[].obs; // Full CartItem list
   var orderHistory = <Order>[].obs;
-
+  var allOrders = <Order>[].obs;
   // ========================
   // INIT
   // ========================
@@ -245,5 +245,53 @@ class OrderProvider extends GetxController {
     }
   }
 
-  
+  Future<void> fetchAllOrders() async {
+    try {
+      isLoading.value = true;
+
+      // Mengambil data orders, item didalamnya, dan informasi user terkait
+      final data = await _supabase
+          .from('orders')
+          .select('*, order_items(*)')
+          .order('created_at', ascending: false);
+
+      allOrders.value = data.map<Order>((json) {
+        return Order.fromJson(
+          json,
+        ); // Pastikan model Order Anda punya fromJson yang menghandle list items
+      }).toList();
+
+      print('🚀 Total ${allOrders.length} orders fetched for Admin');
+    } catch (e) {
+      errorMessage.value = "Gagal mengambil semua pesanan: $e";
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  /// Memperbarui status pesanan (e.g. pending -> shipping -> completed)
+  Future<bool> updateOrderStatus(int orderId, String newStatus) async {
+    try {
+      isLoading.value = true;
+
+      await _supabase
+          .from('orders')
+          .update({'status': newStatus})
+          .eq('id', orderId);
+
+      // Update local state agar UI langsung berubah tanpa fetch ulang full
+      int index = allOrders.indexWhere((o) => o.id == orderId);
+      if (index != -1) {
+        allOrders[index] = allOrders[index].copyWith(status: newStatus);
+        allOrders.refresh();
+      }
+
+      return true;
+    } catch (e) {
+      errorMessage.value = "Gagal update status: $e";
+      return false;
+    } finally {
+      isLoading.value = false;
+    }
+  }
 }

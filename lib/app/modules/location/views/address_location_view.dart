@@ -1,42 +1,33 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:flutter_map/flutter_map.dart';
+import '../controllers/address_location_controller.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../controllers/address_location_controller.dart';
-import '../../../data/models/address_model.dart';
-import '../../../data/providers/address_provider.dart';
-
-class AddressLocationView extends StatelessWidget {
-  AddressLocationView({super.key});
-
-  final locationController = Get.put(AddressLocationController());
-  final addressProvider = Get.put(AddressProvider());
-
-  final receiverCtrl = TextEditingController();
-  final phoneCtrl = TextEditingController();
-  final addressCtrl = TextEditingController();
-  final cityCtrl = TextEditingController();
-  final postalCtrl = TextEditingController();
+class AddressLocationView extends GetView<AddressLocationController> {
+  const AddressLocationView({super.key});
 
   @override
   Widget build(BuildContext context) {
+    // Inisialisasi controller jika belum di-bind di route
+    // final controller = Get.put(AddAddressController());
+
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Tambah Alamat',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Obx(
+          () => Text(
+            controller.isEditMode.value ? 'Edit Alamat' : 'Tambah Alamat',
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
         ),
         backgroundColor: isDarkMode ? Colors.pink[700] : Colors.pink[100],
         elevation: 0,
         centerTitle: true,
       ),
       body: Obx(() {
-        if (locationController.isLoading.value ||
-            addressProvider.isLoading.value) {
+        if (controller.isLoading.value) {
           return const Center(child: CircularProgressIndicator());
         }
 
@@ -44,6 +35,7 @@ class AddressLocationView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // --- SECTION MAP ---
               Stack(
                 children: [
                   Container(
@@ -53,7 +45,7 @@ class AddressLocationView extends StatelessWidget {
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.1),
+                          color: Colors.black.withOpacity(0.1),
                           blurRadius: 10,
                           offset: const Offset(0, 5),
                         ),
@@ -62,12 +54,14 @@ class AddressLocationView extends StatelessWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(20),
                       child: FlutterMap(
-                        mapController: locationController.mapController,
+                        mapController: controller.mapController,
                         options: MapOptions(
-                          initialCenter: locationController.mapCenter.value,
-                          initialZoom: locationController.zoom.value,
+                          initialCenter:
+                              controller.selectedLatLng.value ??
+                              const LatLng(-6.2000, 106.8166),
+                          initialZoom: 16,
                           onTap: (_, point) =>
-                              locationController.onMapTap(point),
+                              controller.updateMarkerPosition(point),
                         ),
                         children: [
                           TileLayer(
@@ -76,10 +70,8 @@ class AddressLocationView extends StatelessWidget {
                             subdomains: const ['a', 'b', 'c'],
                           ),
                           Obx(() {
-                            final loc =
-                                locationController.selectedLocation.value;
+                            final loc = controller.selectedLatLng.value;
                             if (loc == null) return const SizedBox();
-
                             return MarkerLayer(
                               markers: [
                                 Marker(
@@ -99,6 +91,7 @@ class AddressLocationView extends StatelessWidget {
                       ),
                     ),
                   ),
+
                   Positioned(
                     right: 28,
                     top: 28,
@@ -106,32 +99,31 @@ class AddressLocationView extends StatelessWidget {
                       children: [
                         _mapActionButton(
                           icon: Icons.add,
-                          onPressed: () {
-                            locationController.zoom.value =
-                                (locationController.zoom.value + 1)
-                                    .clamp(1.0, 18.0);
-                            locationController.mapController.move(
-                                locationController.mapCenter.value,
-                                locationController.zoom.value);
-                          },
+                          onPressed: () => controller.zoomIn(),
                         ),
                         const SizedBox(height: 8),
                         _mapActionButton(
                           icon: Icons.remove,
-                          onPressed: () {
-                            locationController.zoom.value =
-                                (locationController.zoom.value - 1)
-                                    .clamp(1.0, 18.0);
-                            locationController.mapController.move(
-                                locationController.mapCenter.value,
-                                locationController.zoom.value);
-                          },
+                          onPressed: () => controller.zoomOut(),
                         ),
                       ],
                     ),
                   ),
+                  // Tombol Floating Lokasi Sekarang
+                  Positioned(
+                    right: 28,
+                    bottom: 28,
+                    child: FloatingActionButton.small(
+                      heroTag: 'btn_gps',
+                      backgroundColor: Colors.white,
+                      onPressed: () => controller.moveToCurrentLocation(),
+                      child: const Icon(Icons.my_location, color: Colors.pink),
+                    ),
+                  ),
                 ],
               ),
+
+              // --- SECTION FORM ---
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: Column(
@@ -145,63 +137,73 @@ class AddressLocationView extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    _field(receiverCtrl, 'Nama Penerima', Icons.person_outline),
-                    _field(phoneCtrl, 'No HP', Icons.phone_android_outlined,
-                        type: TextInputType.phone),
-                    _field(addressCtrl, 'Alamat Lengkap', Icons.map_outlined),
+                    _field(
+                      controller.receiverNameController,
+                      'Nama Penerima',
+                      Icons.person_outline,
+                    ),
+                    _field(
+                      controller.phoneController,
+                      'No HP',
+                      Icons.phone_android_outlined,
+                      type: TextInputType.phone,
+                    ),
+                    _field(
+                      controller.addressController,
+                      'Alamat Lengkap',
+                      Icons.map_outlined,
+                    ),
                     Row(
                       children: [
                         Expanded(
-                            child: _field(
-                                cityCtrl, 'Kota', Icons.location_city_outlined)),
+                          child: _field(
+                            controller.cityController,
+                            'Kota',
+                            Icons.location_city_outlined,
+                          ),
+                        ),
                         const SizedBox(width: 12),
                         Expanded(
-                            child: _field(postalCtrl, 'Kode Pos',
-                                Icons.mark_as_unread_outlined,
-                                type: TextInputType.number)),
+                          child: _field(
+                            controller.postalCodeController,
+                            'Kode Pos',
+                            Icons.mark_as_unread_outlined,
+                            type: TextInputType.number,
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 24),
+
+                    // --- TOMBOL SIMPAN ---
                     SizedBox(
                       width: double.infinity,
                       height: 55,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.pink,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(15),
+                      child: Obx(
+                        () => ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.pink,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
+                            ),
                           ),
-                          elevation: 2,
-                        ),
-                        onPressed: () async {
-                          final loc = locationController.selectedLocation.value;
-                          if (loc == null) {
-                            Get.snackbar('Error', 'Silakan pilih lokasi di peta',
-                                snackPosition: SnackPosition.BOTTOM,
-                                backgroundColor: Colors.red,
-                                colorText: Colors.white);
-                            return;
-                          }
-
-                          final address = Address(
-                            id: 0,
-                            receiverName: receiverCtrl.text,
-                            phoneNumber: phoneCtrl.text,
-                            address: addressCtrl.text,
-                            city: cityCtrl.text,
-                            postalCode: postalCtrl.text,
-                            latitude: loc.latitude,
-                            longitude: loc.longitude,
-                          );
-
-                          await locationController.saveAddress(address);
-                          Get.back();
-                        },
-                        child: const Text(
-                          'Simpan Alamat',
-                          style: TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.bold),
+                          onPressed: controller.isSaving.value
+                              ? null
+                              : () => controller.saveAddress(),
+                          child: controller.isSaving.value
+                              ? const CircularProgressIndicator(
+                                  color: Colors.white,
+                                )
+                              : Text(
+                                  controller.isEditMode.value
+                                      ? 'Perbarui Alamat'
+                                      : 'Simpan Alamat',
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                         ),
                       ),
                     ),
@@ -216,28 +218,12 @@ class AddressLocationView extends StatelessWidget {
     );
   }
 
-  Widget _mapActionButton({required IconData icon, required VoidCallback onPressed}) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
-            blurRadius: 4,
-          )
-        ],
-      ),
-      child: IconButton(
-        icon: Icon(icon, color: Colors.pink),
-        onPressed: onPressed,
-        constraints: const BoxConstraints(),
-      ),
-    );
-  }
-
-  Widget _field(TextEditingController c, String label, IconData icon,
-      {TextInputType type = TextInputType.text}) {
+  Widget _field(
+    TextEditingController c,
+    String label,
+    IconData icon, {
+    TextInputType type = TextInputType.text,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: TextField(
@@ -247,21 +233,41 @@ class AddressLocationView extends StatelessWidget {
           labelText: label,
           prefixIcon: Icon(icon, size: 20),
           filled: true,
-          fillColor: Colors.grey.withValues(alpha: 0.05),
+          fillColor: Colors.grey.withOpacity(0.05),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide.none,
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.grey.withValues(alpha: 0.1)),
+            borderSide: BorderSide(color: Colors.grey.withOpacity(0.1)),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: const BorderSide(color: Colors.pink),
           ),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         ),
+      ),
+    );
+  }
+
+  Widget _mapActionButton({
+    required IconData icon,
+    required VoidCallback onPressed,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 4),
+        ],
+      ),
+      child: IconButton(
+        icon: Icon(icon, color: Colors.pink),
+        onPressed: onPressed,
+        constraints:
+            const BoxConstraints(), // Menghilangkan padding default icon button
       ),
     );
   }

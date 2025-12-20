@@ -1,3 +1,5 @@
+import 'package:blinkora/app/modules/address_list/bindings/address_list_binding.dart';
+import 'package:blinkora/app/modules/address_list/views/address_list_view.dart';
 import 'package:blinkora/app/modules/checkout/bindings/checkout_binding.dart';
 import 'package:blinkora/app/modules/checkout/views/checkout_view.dart';
 import 'package:blinkora/app/modules/order_history/bindings/order_history_binding.dart';
@@ -43,6 +45,14 @@ class AppPages {
       name: _Paths.LOCATION,
       page: () => AddressLocationView(),
       binding: AddressLocationBinding(),
+      middlewares: [AuthMiddleware(), RoleCheckMiddleware()],
+    ),
+
+    GetPage(
+      name: _Paths.ADDRESS_LIST,
+      page: () => const AddressListView(),
+      binding: AddressListBinding(),
+      middlewares: [AuthMiddleware(), RoleCheckMiddleware()],
     ),
 
     GetPage(

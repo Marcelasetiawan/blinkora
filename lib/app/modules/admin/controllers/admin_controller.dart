@@ -1,10 +1,13 @@
+import 'package:blinkora/app/data/providers/order_provider.dart';
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import '../../../data/providers/product_provider.dart';
 import '../../../data/models/product_model.dart';
+import '../../../data/models/order_model.dart';
 
 class AdminProductController extends GetxController {
   final ProductProvider _productProvider = Get.find();
+  final OrderProvider _orderProvider = Get.find<OrderProvider>();
 
   final products = <Product>[].obs;
   final isLoading = false.obs;
@@ -20,10 +23,14 @@ class AdminProductController extends GetxController {
   final descriptionController = TextEditingController();
   final imagePathController = TextEditingController();
 
+  RxList<Order> get orders => _orderProvider.allOrders;
+  RxBool get isOrderLoading => _orderProvider.isLoading;
+
   @override
   void onInit() {
     super.onInit();
     fetchProducts();
+    fetchOrders();
   }
 
   @override
@@ -35,6 +42,18 @@ class AdminProductController extends GetxController {
     descriptionController.dispose();
     imagePathController.dispose();
     super.onClose();
+  }
+
+  void fetchOrders() {
+    _orderProvider.fetchAllOrders();
+  }
+
+  void updateStatus(int orderId, String status) async {
+    bool success = await _orderProvider.updateOrderStatus(orderId, status);
+    if (success) {
+      Get.snackbar("Berhasil", "Pesanan #$orderId sekarang $status",
+          snackPosition: SnackPosition.BOTTOM);
+    }
   }
 
   // Fetch products

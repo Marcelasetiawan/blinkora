@@ -92,6 +92,14 @@ class HomeView extends GetView<HomeController> {
             title: const Text('Beranda'),
             onTap: () => Get.back(),
           ),
+           ListTile(
+            leading: const Icon(Icons.location_on),
+            title: const Text('Alamat Pengiriman'),
+            onTap: () {
+              Get.back();
+              controller.goToAddressList();
+            },
+          ),
           ListTile(
             leading: const Icon(Icons.history),
             title: const Text('Riwayat Pemesanan'),

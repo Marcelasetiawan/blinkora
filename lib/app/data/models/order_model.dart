@@ -58,8 +58,12 @@ class Order {
       userId: json['user_id'] ?? '',
       totalPrice: json['total_price'] ?? 0,
       status: json['status'] ?? 'pending',
-      createdAt: json['created_at'] != null ? DateTime.parse(json['created_at']) : null,
-      updatedAt: json['updated_at'] != null ? DateTime.parse(json['updated_at']) : null,
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'])
+          : null,
+      updatedAt: json['updated_at'] != null
+          ? DateTime.parse(json['updated_at'])
+          : null,
       addressId: json['address_id'] ?? 0, // mapping kolom address_id
     );
   }
@@ -78,5 +82,25 @@ class Order {
   @override
   String toString() {
     return 'Order(id: $id, total: $totalPrice, status: $status, addressId: $addressId)';
+  }
+
+  Order copyWith({
+    int? id,
+    String? userId,
+    int? totalPrice,
+    String? status,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    int? addressId,
+  }) {
+    return Order(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      totalPrice: totalPrice ?? this.totalPrice,
+      status: status ?? this.status,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      addressId: addressId ?? this.addressId,
+    );
   }
 }

@@ -6,74 +6,12 @@ class AddressProvider extends GetxController {
   final SupabaseService _supabase = Get.find<SupabaseService>();
 
   // ================= STATE =================
-  var address = Rxn<Address>(); // alamat terpilih
-  var addresses = <Address>[].obs; // semua alamat user
+  var address = Rxn<Address>(); // Alamat yang sedang dipilih/aktif digunakan
+  var addresses = <Address>[].obs; // Daftar semua alamat aktif milik user
   var isLoading = false.obs;
 
-  // ================= FETCH SELECTED ADDRESS =================
-  Future<void> fetchAddress() async {
-    final user = _supabase.currentUser;
-    if (user == null) return;
-
-    try {
-      isLoading.value = true;
-      final data = await _supabase
-          .from('addresses')
-          .select()
-          .eq('user_id', user.id)
-          .maybeSingle();
-
-      if (data != null) {
-        address.value = Address.fromJson(data);
-      } else {
-        address.value = null;
-      }
-    } catch (e) {
-      print('Failed to fetch address: $e');
-    } finally {
-      isLoading.value = false;
-    }
-  }
-
-  Future<Address?> getAddressById(int addressId) async {
-    try {
-      final data = await _supabase
-          .from('addresses')
-          .select()
-          .eq('id', addressId)
-          .maybeSingle();
-
-      if (data != null) {
-        return Address.fromJson(data);
-      }
-      return null;
-    } catch (e) {
-      print('Failed to fetch address by ID: $e');
-      return null;
-    }
-  }
-
-  Future<void> saveAddress(Address newAddress) async {
-    final user = _supabase.currentUser;
-    if (user == null) return;
-
-    try {
-      isLoading.value = true;
-
-      await _supabase.from('addresses').upsert({
-        'user_id': user.id,
-        ...newAddress.toJsonForUpsert(),
-      });
-
-      await fetchAddress(); // refresh after save
-    } catch (e) {
-      print('Failed to save address: $e');
-    } finally {
-      isLoading.value = false;
-    }
-  }
-
   // ================= FETCH ALL ADDRESSES =================
+
   Future<void> getAllAddresses() async {
     final user = _supabase.currentUser;
     if (user == null) return;
@@ -83,11 +21,13 @@ class AddressProvider extends GetxController {
       final data = await _supabase
           .from('addresses')
           .select()
-          .eq('user_id', user.id);
+          .eq('user_id', user.id)
+          .eq('is_active', true) 
+          .order('id', ascending: false); 
 
-      addresses.value = data
-          .map<Address>((json) => Address.fromJson(json))
-          .toList();
+      addresses.assignAll(
+        data.map<Address>((json) => Address.fromJson(json)).toList(),
+      );
     } catch (e) {
       print('Failed to fetch addresses: $e');
     } finally {
@@ -95,55 +35,93 @@ class AddressProvider extends GetxController {
     }
   }
 
-  // ================= SELECT ADDRESS =================
-  void selectAddress(Address selected) {
-    address.value = selected;
-  }
-
   // ================= ADD / UPDATE ADDRESS =================
+  /// Menggunakan logika terpisah untuk Insert dan Update guna menghindari
+  /// error Identity Column di Supabase.
   Future<void> addOrUpdateAddress(Address newAddress) async {
     final user = _supabase.currentUser;
     if (user == null) return;
 
     try {
       isLoading.value = true;
-      await _supabase.from('addresses').upsert({
+
+      // Buat payload tanpa field ID
+      final payload = {
         'user_id': user.id,
         ...newAddress.toJsonForUpsert(),
-      });
+        'is_active': true, // Pastikan saat simpan/update statusnya aktif
+      };
 
-      await getAllAddresses(); // refresh list
-      selectAddress(newAddress); // set selected
+      if (newAddress.id != 0) {
+        // MODE UPDATE: Filter berdasarkan ID, payload tidak boleh berisi ID
+        await _supabase
+            .from('addresses')
+            .update(payload)
+            .eq('id', newAddress.id);
+      } else {
+        // MODE INSERT: Biarkan database generate ID secara otomatis
+        await _supabase.from('addresses').insert(payload);
+      }
+
+      await getAllAddresses(); // Refresh list setelah operasi
     } catch (e) {
-      print('Failed to add/update address: $e');
+      print('Error saving/updating address: $e');
+      rethrow;
     } finally {
       isLoading.value = false;
     }
   }
 
-  // ================= DELETE ADDRESS =================
+  // ================= SOFT DELETE ADDRESS =================
+  /// Alamat tidak benar-benar dihapus dari baris tabel untuk menjaga
+  /// integritas data di tabel 'orders'.
   Future<void> deleteAddress(Address delAddress) async {
     final user = _supabase.currentUser;
     if (user == null) return;
 
     try {
       isLoading.value = true;
+
+      // Soft Delete: Ubah is_active menjadi false
       await _supabase
           .from('addresses')
-          .delete()
+          .update({'is_active': false})
           .eq('id', delAddress.id)
           .eq('user_id', user.id);
 
       await getAllAddresses();
 
-      // jika alamat yang dihapus adalah alamat terpilih
+      // Sinkronisasi alamat terpilih (jika yang dihapus sedang terpilih)
       if (address.value?.id == delAddress.id) {
         address.value = addresses.isNotEmpty ? addresses.first : null;
       }
     } catch (e) {
-      print('Failed to delete address: $e');
+      print('Failed to soft delete address: $e');
+      rethrow;
     } finally {
       isLoading.value = false;
     }
+  }
+
+  // ================= GET SINGLE ADDRESS =================
+  Future<Address?> getAddressById(int addressId) async {
+    try {
+      final data = await _supabase
+          .from('addresses')
+          .select()
+          .eq('id', addressId)
+          .eq('is_active', true)
+          .maybeSingle();
+
+      return data != null ? Address.fromJson(data) : null;
+    } catch (e) {
+      print('Failed to fetch address by ID: $e');
+      return null;
+    }
+  }
+
+  // ================= SELECT ADDRESS =================
+  void selectAddress(Address selected) {
+    address.value = selected;
   }
 }

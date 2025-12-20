@@ -10,6 +10,7 @@ abstract class Routes {
   static const LOCATION = _Paths.LOCATION;
   static const CHECKOUT = _Paths.CHECKOUT;
   static const HISTORY = _Paths.HISTORY;
+  static const ADDRESS_LIST = _Paths.ADDRESS_LIST;
 }
 
 abstract class _Paths {
@@ -19,6 +20,7 @@ abstract class _Paths {
   static const HOME = '/home';
   static const ADMIN_DASHBOARD = '/admin-dashboard';
   static const LOCATION = '/location';
+  static const ADDRESS_LIST = '/address-list';
   static const CHECKOUT = '/checkout';
   static const HISTORY = '/history';
 }

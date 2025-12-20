@@ -131,6 +131,7 @@ class HomeController extends GetxController {
   void goToCheckout() => Get.toNamed(Routes.CHECKOUT);
   void goToLocation() => Get.toNamed(Routes.LOCATION);
   void goToHistory() => Get.toNamed(Routes.HISTORY);
+  void goToAddressList() => Get.toNamed(Routes.ADDRESS_LIST);
 
   // ================= CONNECTIVITY =================
   void _initConnectivity() async {
