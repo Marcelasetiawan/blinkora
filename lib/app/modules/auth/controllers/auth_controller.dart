@@ -106,8 +106,6 @@ class AuthController extends GetxController {
   }) async {
     isLoading.value = true;
     try {
-      // Kita kirim name dan phone ke dalam user_metadata
-      // Trigger di Supabase akan mengambil data ini lewat: new.raw_user_meta_data->>'name'
       await _supabase.client.auth.signUp(
         email: email.trim(),
         password: password,
