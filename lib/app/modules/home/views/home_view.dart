@@ -138,11 +138,6 @@ class HomeView extends GetView<HomeController> {
           : Colors.pink[100],
       actions: [
         _buildThemeToggle(isTablet),
-        IconButton(
-          icon: const Icon(Icons.history),
-          tooltip: 'Riwayat Pemesanan',
-          onPressed: () => Get.toNamed('/order-history'),
-        ),
       ],
     );
   }
